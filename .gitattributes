@@ -1,0 +1,4 @@
+# Los ficheros se guardan con CRLF (Windows), que es como los tiene el proyecto.
+# Sin esto, git avisa en cada cambio de que va a cambiar los finales de línea.
+* text=auto eol=crlf
+*.mp3 binary

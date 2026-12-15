@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 96" role="img" aria-label="Arben-Tec">
+  <title>ARBEN-TEC</title>
+  <style>
+    .w { font-family: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, 'DejaVu Sans Mono', 'Courier New', monospace;
+         font-size: 40px; font-weight: 700; letter-spacing: 10px; fill: #33C46E; }
+    .s { font-family: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, 'DejaVu Sans Mono', 'Courier New', monospace;
+         font-size: 10px; letter-spacing: 3.4px; fill: #8A8F88; }
+  </style>
+  <!-- Isotipo: bicicleta -->
+  <g transform="translate(3 15)" fill="none" stroke="#33C46E" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="14" cy="46" r="10"/>
+    <circle cx="50" cy="46" r="10"/>
+    <path d="M14 46l10-20h18l8 20"/>
+    <path d="M24 26l4 20"/>
+    <path d="M28 46H14"/>
+    <path d="M28 46l14-20"/>
+    <path d="M24 26l-1-8M19 18h8"/>
+    <path d="M42 26l1-8M40 18h7"/>
+  </g>
+  <!-- Logotipo -->
+  <text class="w" x="84" y="46">ARBEN-TEC</text>
+  <text class="s" x="86" y="66">INGENIERÍA DE HERRAMIENTAS</text>
+</svg>

@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arben-Tec · Ingeniería de herramientas</title>
+<meta name="description" content="Arben-Tec — herramientas web para quien enseña. Un proyecto, un codename.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=VT323&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --void: #0b0f0c;
+    --void-2: #111813;
+    --term: #33ff66;
+    --term-dim: #1f9944;
+    --alert: #ffb000;
+    --steel: #8a8f88;
+    --paper: #e8f5ec;
+    --mono: 'IBM Plex Mono', ui-monospace, 'DejaVu Sans Mono', 'Courier New', monospace;
+    --disp: 'VT323', 'IBM Plex Mono', ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--void); color: var(--paper);
+    font-family: var(--mono); font-size: 15px; line-height: 1.65;
+  }
+  /* Scanlines muy suaves: textura de tubo catódico, sin estorbar la lectura. */
+  body::before {
+    content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: repeating-linear-gradient(180deg, rgba(0,0,0,.22) 0 1px, transparent 1px 3px);
+    mix-blend-mode: multiply;
+  }
+  body::after {
+    content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: radial-gradient(120% 90% at 50% -10%, rgba(51,255,102,.13), transparent 60%);
+  }
+  main, header, footer { position: relative; z-index: 1; }
+  a { color: var(--term); }
+  .wrap { max-width: 940px; margin: 0 auto; padding: 0 22px; }
+
+  /* ---------- barra superior ---------- */
+  header {
+    border-bottom: 1px solid rgba(51,255,102,.16);
+    background: rgba(11,15,12,.9); backdrop-filter: blur(6px);
+    position: sticky; top: 0; z-index: 5;
+  }
+  header .wrap { display: flex; align-items: center; gap: 14px; height: 56px; }
+  header .dot { width: 8px; height: 8px; background: var(--term); border-radius: 50%;
+    box-shadow: 0 0 10px var(--term); flex: none; animation: blink 2.4s steps(1) infinite; }
+  @keyframes blink { 0%,60% { opacity: 1 } 61%,100% { opacity: .25 } }
+  header .tag { font-size: 12px; letter-spacing: 2px; color: var(--steel); text-transform: uppercase; }
+  header nav { margin-left: auto; display: flex; gap: 18px; font-size: 12px; letter-spacing: 1.6px; }
+  header nav a { color: var(--steel); text-decoration: none; text-transform: uppercase; }
+  header nav a:hover { color: var(--term); }
+
+  /* ---------- hero ---------- */
+  .hero { padding: 76px 0 60px; }
+  .hero img { width: 340px; max-width: 82%; height: auto; display: block; }
+  .kicker { margin: 30px 0 0; color: var(--alert); font-size: 12px; letter-spacing: 3px; text-transform: uppercase; }
+  h1 { font-family: var(--disp); font-weight: 400; font-size: clamp(34px, 6.4vw, 62px);
+       line-height: 1.02; letter-spacing: 1px; margin: 8px 0 0; text-transform: uppercase; }
+  .lead { max-width: 60ch; margin: 18px 0 0; color: #c4d6c9; font-size: 16px; }
+  .lead b { color: var(--term); font-weight: 600; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+  .btn { display: inline-block; padding: 11px 18px; border: 1px solid var(--term-dim);
+    color: var(--term); text-decoration: none; letter-spacing: 2px; font-size: 12px; text-transform: uppercase; }
+  .btn:hover { background: rgba(51,255,102,.1); }
+  .btn.solid { background: var(--term); color: var(--void); border-color: var(--term); font-weight: 700; }
+  .btn.solid:hover { background: #4dff7d; }
+
+  /* ---------- secciones ---------- */
+  section { padding: 52px 0; border-top: 1px solid rgba(51,255,102,.14); }
+  h2 { font-family: var(--disp); font-weight: 400; font-size: 26px; letter-spacing: 1px;
+       text-transform: uppercase; margin: 0 0 6px; }
+  .sub { color: var(--steel); font-size: 12px; letter-spacing: 2px; text-transform: uppercase; margin: 0 0 24px; }
+
+  /* ---------- panel de control ---------- */
+  .panel { border: 1px solid rgba(51,255,102,.2); background: var(--void-2); padding: 20px 22px; }
+  .panel .row { display: flex; flex-wrap: wrap; gap: 10px 30px; font-size: 13px; }
+  .kv { display: flex; gap: 10px; }
+  .kv span:first-child { color: var(--steel); min-width: 11ch; }
+  .kv span:last-child { color: var(--term); }
+
+  /* ---------- proyectos ---------- */
+  .cards { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+  .card { border: 1px solid rgba(51,255,102,.2); background: var(--void-2); padding: 18px; }
+  .card .code { font-size: 11px; letter-spacing: 2.4px; color: var(--alert); text-transform: uppercase; }
+  .card h3 { font-family: var(--disp); font-weight: 400; font-size: 24px; letter-spacing: 1px;
+             margin: 8px 0 6px; text-transform: uppercase; }
+  .card p { margin: 0; color: #b6c8bb; font-size: 13.5px; }
+  .card .state { margin-top: 12px; font-size: 11px; letter-spacing: 2px; color: var(--steel); text-transform: uppercase; }
+  .card .state.live { color: var(--term); }
+
+  /* ---------- paleta ---------- */
+  .sw { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+  .sw div { border: 1px solid rgba(51,255,102,.18); }
+  .sw .chip { height: 58px; }
+  .sw .meta { padding: 7px 9px; font-size: 11px; letter-spacing: 1.2px; color: var(--steel); }
+  .sw .meta b { display: block; color: var(--paper); font-size: 12px; letter-spacing: 1.6px; }
+
+  /* ---------- tipografía ---------- */
+  .spec { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  .spec .box { border: 1px solid rgba(51,255,102,.18); padding: 16px; }
+  .spec .lbl { font-size: 11px; letter-spacing: 2.2px; color: var(--steel); text-transform: uppercase; }
+  .spec .disp { font-family: var(--disp); font-size: 40px; line-height: 1; margin-top: 10px; text-transform: uppercase; }
+  .spec .body { font-size: 17px; margin-top: 10px; }
+
+  footer { border-top: 1px solid rgba(51,255,102,.14); padding: 26px 0 50px;
+           color: var(--steel); font-size: 12px; letter-spacing: 1px; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <span class="dot" aria-hidden="true"></span>
+    <span class="tag">Arben-Tec · Vault online</span>
+    <nav>
+      <a href="#proyectos">Proyectos</a>
+      <a href="#identidad">Identidad</a>
+      <a href="https://arben-tec.com">arben-tec.com</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <img src="logo.svg" alt="ARBEN-TEC">
+    <p class="kicker">// Ingeniería de herramientas para quien enseña</p>
+    <h1>Software pequeño<br>para trabajos grandes</h1>
+    <p class="lead">
+      Herramientas web que resuelven <b>una tarea concreta y aburrida</b> que hoy se hace
+      a mano: montar la gráfica de una clase, preparar una tabla, ordenar un archivo.
+      Sin cuentas, sin nube, sin que tengas que fiarte de nadie.
+      Se abre, se usa y se va.
+    </p>
+    <div class="cta">
+      <a class="btn solid" href="#proyectos">Ver proyectos</a>
+      <a class="btn" href="#identidad">Identidad de marca</a>
+    </div>
+  </div>
+
+  <section id="proyectos">
+    <div class="wrap">
+      <h2>Proyectos</h2>
+      <p class="sub">Un proyecto, un codename. Todos bajo la misma casa.</p>
+      <div class="cards">
+        <div class="card">
+          <div class="code">Arben-Tec // Project</div>
+          <h3>Cadence</h3>
+          <p>Gráfica de intensidad para clases de indoor: puntos, zonas, export a vídeo
+             y a imagen. Todo en el navegador.</p>
+          <div class="state live">● En producción</div>
+        </div>
+        <div class="card">
+          <div class="code">Arben-Tec // Project</div>
+          <h3>Sin asignar</h3>
+          <p>El siguiente. Se decide por tu cuenta.</p>
+          <div class="state">○ En espera</div>
+        </div>
+      </div>
+      <p class="sub" style="margin-top:26px">
+        Codenames disponibles: Omega · Isotope · Titan · Eclipse · Meridian · Cipher ·
+        Basalt · Ember · Vector · Argus · Kestrel · Sentinel · Delta
+      </p>
+    </div>
+  </section>
+
+  <section id="identidad">
+    <div class="wrap">
+      <h2>Identidad</h2>
+      <p class="sub">Retro-futurismo atómico, píxeles de tubo catódico.</p>
+
+      <div class="panel" style="margin-bottom:34px">
+        <div class="row">
+          <div class="kv"><span>Nombre</span><span>Arben-Tec</span></div>
+          <div class="kv"><span>Dominio</span><span>arben-tec.com</span></div>
+          <div class="kv"><span>Isotipo</span><span>Tuerca hexagonal + índice</span></div>
+          <div class="kv"><span>Estructura</span><span>Casa + codenames</span></div>
+        </div>
+      </div>
+
+      <h2 style="font-size:20px">Paleta</h2>
+      <p class="sub">Cuatro tonos y ni uno más.</p>
+      <div class="sw">
+        <div><div class="chip" style="background:#33ff66"></div><div class="meta"><b>Terminal</b>#33FF66</div></div>
+        <div><div class="chip" style="background:#0b0f0c"></div><div class="meta"><b>Void</b>#0B0F0C</div></div>
+        <div><div class="chip" style="background:#ffb000"></div><div class="meta"><b>Alerta</b>#FFB000</div></div>
+        <div><div class="chip" style="background:#8a8f88"></div><div class="meta"><b>Acero</b>#8A8F88</div></div>
+      </div>
+
+      <h2 style="font-size:20px;margin-top:34px">Tipografía</h2>
+      <p class="sub">Display para rótulos, mono para datos. Las dos son open source.</p>
+      <div class="spec">
+        <div class="box">
+          <div class="lbl">Display · VT323</div>
+          <div class="disp">Sesión 45</div>
+          <div class="lbl">Títulos y rótulos técnicos</div>
+        </div>
+        <div class="box">
+          <div class="lbl">Texto · IBM Plex Mono</div>
+          <div class="body">Datos, tablas, puntos de intensidad.</div>
+          <div class="lbl">Mono para todo lo que se lee</div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© <span id="yr">2026</span> Arben-Tec</span>
+    <span>Corre en local · Sin cuentas</span>
+    <span>arben-tec.com</span>
+  </div>
+</footer>
+
+<script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
+</body>
+</html>

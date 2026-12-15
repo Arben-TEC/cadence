@@ -1,0 +1,60 @@
+﻿# Temporales / locales
+.tmp-downloads/
+.tmp-*
+.tmp-work/
+
+# Dependencias y salidas de build
+node_modules/
+dist/
+build/
+www/
+dist-test/
+src-tauri/target/
+target/
+
+# Sistema / logs
+.DS_Store
+*.log
+
+# Herramientas locales
+.tooling/
+
+# Entornos y secretos (nunca subir)
+.env
+.env.*
+.env.local
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+keystore.properties
+google-services.json
+
+# generado por `npm run build` a partir de src/index.template.html
+src/dev.html
+
+# generados por `npm run icons` a partir de brand/icon.svg
+build/icon.png
+electron/icon.png
+
+# proyecto nativo de Capacitor: se regenera con `npm run android:add`
+android/
+
+# salidas de pruebas: se regeneran solas y solo hacen ruido en el diff
+tools/*.txt
+
+# copia de seguridad manual de src/, anterior a git. Con el repositorio ya no
+# hace falta: si aun asi se quiere una copia, `git archive` hace una mejor.
+src.zip
+
+# instaladores ya compilados: se regeneran con `npm run dist`, no se versionan
+release/
+
+# generados por tools/fetch-fonts.mjs, tools/prototipo-capturas.mjs y tools/preview.mjs
+brand/fonts/
+brand/capturas/
+tools/preview.png
+
+# respaldo local de git (no subir)
+.git-backup/

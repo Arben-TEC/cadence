@@ -1,0 +1,12 @@
+import puppeteer from 'puppeteer';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+const browser = await puppeteer.launch({ headless: 'new' });
+const page = await browser.newPage();
+await page.setViewport({ width: 1440, height: 900 });
+await page.goto(pathToFileURL(path.resolve('index.html')).href);
+await page.waitForSelector('#chart', { timeout: 5000 });
+await new Promise(r=>setTimeout(r, 1000));
+await page.screenshot({ path: 'tools/preview.png' });
+console.log('screenshot ok');
+await browser.close();

@@ -1,0 +1,105 @@
+# electron-builder.yml — cómo se empaqueta Cadence para Windows.
+#
+# Se ejecuta con: npm run dist
+#
+# Lo que sale de aquí:
+#   dist/Cadence-Setup-1.1.0.exe   → el instalador que descarga el cliente
+#   dist/Cadence-1.1.0-portable.zip → versión sin instalar: se descomprime y se ejecuta
+#
+# Decisiones de producto, no de gusto:
+#
+# · `perMachine: false` — se instala por usuario y no pide permisos de
+#   administrador. En un PC de empresa eso es la diferencia entre que se pueda
+#   instalar o no. El instalador da además la opción "para todos los usuarios".
+#
+# · `oneClick: false` — ventana de asistente con la ruta de instalación y los
+#   accesos directos. Es lo que espera alguien que instala un programa.
+#
+# · `files` es una lista cerrada: dentro del programa solo viaja lo que la app
+#   usa. Las pruebas, el servidor de desarrollo y las herramientas no se
+#   instalan en el PC del cliente.
+#
+# · El programa no pide elevación al instalarse ni al ejecutarse.
+#
+# · La firma de código no está montada. Sin firmar, Windows SmartScreen avisa al
+#   cliente la primera vez ("Editor desconocido"). Para comercializar hay que
+#   comprar un certificado de firma de código y poner su ruta en
+#   CSC_LINK/CSC_KEY_PASSWORD (ver README, sección «Publicar»).
+#
+# Solo Windows por ahora. Mac y Linux se añaden cuando haya demanda, no antes:
+# cada plataforma necesita su propio juego de iconos y su propia prueba.
+
+appId: com.arbTec.cadence
+productName: Cadence
+copyright: Copyright © Arben-Tec
+
+# Quita de win-unpacked lo que Electron empaqueta y Cadence no usa, justo antes de
+# que NSIS arme el instalador.
+#
+# El orden importa y por eso es un hook y no un paso suelto del script `dist`:
+# afterPack va después de copiar la app a win-unpacked y antes de empaquetar. Si se
+# ejecutara después de `electron-builder --win`, el .exe ya estaría hecho y solo
+# aprovecharía al portable — que es justo el fallo que tenía antes.
+afterPack: tools/build/prune.mjs
+
+directories:
+  output: dist
+  buildResources: build
+
+# Solo lo que la app necesita en ejecución. Todo lo demás (src, tests, tools,
+# node_modules) se queda fuera del PC del cliente.
+#
+# La negatedPattern de node_modules no es adorno: los plugins de Capacitor
+# (@capacitor/android, filesystem, share, status-bar, app) son plugins de móvil y
+# no se usan en Electron. Aportaban 48,7 MB y 7.354 ficheros —el .aar de Gradle de
+# cada uno— dentro del instalador de un PC donde no pueden ejecutarse. Lo que sí
+# necesita la app son sus propias dependencias, que viven en el árbol de Node de
+# electron-builder, no en el package.json de Cadence.
+files:
+  - index.html
+  - electron/main.cjs
+  - electron/preload.cjs
+  - electron/icon.png
+  # Los plugins de Capacitor son de móvil y no se usan en Electron. Sin esto el
+  # instalador de Windows arrastraba 48,7 MB de .aar de Android.
+  - '!node_modules/@capacitor/**'
+  - '!node_modules/lamejs/**'
+
+# El .ico lo genera electron-builder a partir de build/icon.png (512×512),
+# que a su vez genera tools/build/make-icons.mjs desde brand/icon.svg.
+win:
+  icon: build/icon.png
+  # El instalador, no un instalador por arquitectura: en un PC normal x64 funciona
+  # igual y el cliente no tiene que elegir. La versión sin instalar la arma
+  # tools/build/make-portable.mjs con el win-unpacked que deja esto (ver README).
+  target:
+    - target: nsis
+      arch: [x64]
+
+nsis:
+  artifactName: Cadence-Setup-${version}.${ext}
+  # Instalador de asistente, no de un clic: muestra la carpeta, los accesos y el
+  # desinstalador.
+  oneClick: false
+  perMachine: false
+  allowElevation: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Cadence
+  runAfterFinish: true
+  # El proyecto del cliente no se borra al desinstalar: son horas de trabajo.
+  deleteAppDataOnUninstall: false
+  # Asistente solo en español de España (1034). Con un solo idioma no hace falta
+  # un instalador multilingüe: pesa menos y no ofrece elegir un idioma que no hay.
+  language: '1034'
+
+# La app va en español y solo necesita lo que Chromium usa para el menú y los
+# diálogos nativos. Fuera de es/en, los 50 idiomas restantes son 48,3 MB de
+# ficheros .pak que el cliente nunca ve.
+electronLanguages:
+  - es
+  - en-US
+
+# La versión sin instalar la hace tools/build/make-portable.mjs (un .zip con la app
+# dentro), no electron-builder. Ver el comentario de `win.target` y el README.

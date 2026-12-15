@@ -1,0 +1,23 @@
+﻿{
+  "appId": "com.arbTec.cadence",
+  "appName": "Cadence",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": true,
+    "captureInput": false,
+    "webContentsDebuggingEnabled": false,
+    "backgroundColor": "#131211",
+    "overlaysWebView": false
+  },
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "StatusBar": {
+      "overlaysWebView": false,
+      "style": "LIGHT",
+      "backgroundColor": "#131211"
+    }
+  }
+}

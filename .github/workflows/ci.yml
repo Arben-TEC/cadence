@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  verificar:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - name: El bundle generado debe estar al día
+        run: git diff --exit-code -- index.html
+      - name: Cache de Chrome y Electron
+        id: chrome
+        uses: actions/cache@v4
+        with:
+          path: |
+            .tooling/puppeteer
+            .tooling/electron
+            .tooling/electron-builder
+          key: herramientas-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Instalar Chrome
+        if: steps.chrome.outputs.cache-hit != 'true'
+        run: npm run setup:browser
+      - name: Smoke en Chrome
+        run: npm run smoke
+        env:
+          PUPPETEER_CACHE_DIR: ${{ github.workspace }}/.tooling/puppeteer
+      - name: Comparación visual
+        run: npm run visual
+        env:
+          PUPPETEER_CACHE_DIR: ${{ github.workspace }}/.tooling/puppeteer
+      - name: Empaquetar Windows
+        run: npm run pack
+        env:
+          PUPPETEER_CACHE_DIR: ${{ github.workspace }}/.tooling/puppeteer
+      - name: Verificar el ejecutable empaquetado
+        run: npm run verify:pkg
+        env:
+          PUPPETEER_CACHE_DIR: ${{ github.workspace }}/.tooling/puppeteer
