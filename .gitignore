@@ -5,9 +5,9 @@
 
 # Dependencias y salidas de build
 node_modules/
-dist/
-build/
-www/
+/dist/
+/build/
+/www/
 dist-test/
 src-tauri/target/
 target/
