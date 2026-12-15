@@ -1,5 +1,7 @@
 ﻿# Cadence
+> **BETA** — Diseña la montaña de intensidad de tus clases de spinning sobre tu propia música. Alternativa local y sin suscripciones a Best Cycling: 100% offline, tu música, tus clases.
 
+![Cadence — editor de montaña de intensidad](docs/screenshot.png)
 **Arben-Tec // Project Cadence.** AplicaciÃ³n web (un solo `index.html`, sin backend
 ni dependencias) para diseÃ±ar la "montaÃ±a" de intensidad de una clase de spinning
 sobre una canciÃ³n/mix de ~45 minutos. Funciona **abriendo `index.html` con doble
@@ -953,4 +955,5 @@ tres cosas:
 | 0â€“4,5 | Suave |
 
 Es orientativa, como el TSS y las kcal del resumen.
+
 
