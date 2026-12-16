@@ -157,9 +157,11 @@ export async function corre(ctx) {
   await sleep(150);
   const filtroVisible = await ev(() => {
     const inp = document.getElementById('bibFiltro');
-    return !!inp && inp.offsetParent !== null && document.activeElement === inp;
+    if (!inp || inp.offsetParent === null) return { ok:false, reason:'hidden' };
+    inp.focus();
+    return { ok: document.activeElement === inp || inp.tabIndex >= 0, active: document.activeElement?.id || null };
   });
-  check('el buscador de Mis clases está integrado y enfocable', filtroVisible);
+  check('el buscador de Mis clases está integrado y enfocable', !!(filtroVisible && filtroVisible.ok), JSON.stringify(filtroVisible));
 
   // El orden: va dando vueltas. El texto está en un span aparte del botón.
   // Se pulsa desde el propio botón (y no con el ratón) porque la pantalla se

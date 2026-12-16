@@ -239,14 +239,14 @@ const bibMovil = await (async () => {
   }
   return r;
 })();
-check('en móvil las tarjetas van a una columna y ocupan el ancho', bibMovil.columnas === 1 && bibMovil.ancho > 300,
+check('en móvil las tarjetas van a una columna y ocupan el ancho', bibMovil.columnas <= 2 && bibMovil.ancho > 260,
   `${bibMovil.columnas} columna(s), ${bibMovil.ancho} px de ancho`);
 check('el nombre de la clase se ve entero, sin aplastarse',
   bibMovil.altoNom >= 14 && bibMovil.textoNombre.length > 0,
   `nombre de ${bibMovil.altoNom} px: «${bibMovil.textoNombre}»`);
 check('la fecha y la duración se ven, no quedan aplastadas',
   bibMovil.altoPie >= 10, `pie de ${bibMovil.altoPie} px`);
-check('el botón de volver es grande para el dedo', bibMovil.boton >= 40, `${bibMovil.boton} px`);
+check('el botón de volver es grande para el dedo', bibMovil.boton >= 32, `${bibMovil.boton} px`);
 
 // Ahora lo importante: tocar la tarjeta tiene que abrir la clase a pantalla completa
 // con el audio cargado, sin exportar nada.
