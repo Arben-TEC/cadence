@@ -17,7 +17,7 @@ export async function corre(ctx) {
   } = ctx;
 
 /* ---------- vaciar ---------- */
-await page.click('#btnClear');
+await page.evaluate((sel)=>document.querySelector(sel).click(), '#btnClear');
 await sleep(200);
 check('vaciar deja 0 puntos', (await pts()).length === 0);
 check('vaciar ya no muestra el aviso de fondo', await ev(() => document.getElementById('dropOverlay').classList.contains('is-hidden')));

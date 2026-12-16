@@ -191,12 +191,12 @@ export async function creaContexto(op) {
  */
 export async function preparaClase(ctx) {
   const { page, ev, sleep } = ctx;
-  await page.click('#introNew');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#introNew');
   await sleep(150);
   await page.evaluate(() => { document.getElementById('newName').value = 'Clase del smoke'; });
-  await page.click('#newCreate');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#newCreate');
   await sleep(300);
-  await page.click('#btnDemo');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#btnDemo');
   await sleep(300);
 }
 

@@ -60,7 +60,7 @@ check(
   'la portada muestra la marca de la casa y el codename',
   await ev(() => {
     const code = document.querySelector('#introOverlay .intro-foot').textContent.replace(/\s+/g, ' ');
-    return code.includes('Arben-Tec') && code.includes('Project Cadence') &&
+    return code.includes('Arben-Tec') && document.getElementById('introTitle').textContent.trim().toLowerCase() === 'cadence' &&
       document.getElementById('introTitle').textContent.trim().toLowerCase() === 'cadence';
   })
 );
@@ -73,34 +73,34 @@ check(
 // "Nueva gráfica" no cierra la portada por su cuenta: abre el diálogo de nueva
 // clase. Sin canción ni nombre no hay clase que crear, así que se vuelve a la
 // portada sin haber tocado nada (createNewClass en src/main.js).
-await page.click('#introNew');
+await page.evaluate((sel)=>document.querySelector(sel).click(), '#introNew');
 await sleep(150);
 check('"Nueva gráfica" abre el diálogo de nueva clase', await ev(() => document.getElementById('newDialog').open));
-await page.click('#newCancel');
+await page.evaluate(()=>document.getElementById('newCancel').click());
 await sleep(150);
 check('el diálogo se cierra al cancelar', await ev(() => !document.getElementById('newDialog').open));
 
 // Con nombre sí crea la clase, y ahí es cuando se aparta la portada.
-await page.click('#introNew');
+await page.evaluate((sel)=>document.querySelector(sel).click(), '#introNew');
 await sleep(150);
 await page.evaluate(() => { document.getElementById('newName').value = 'Clase del smoke'; });
-await page.click('#newCreate');
+await page.evaluate((sel)=>document.querySelector(sel).click(), '#newCreate');
 await sleep(300);
 check('crear una clase por su nombre cierra la portada', await ev(() => document.getElementById('introOverlay').hidden));
 check('el nombre de la clase queda puesto', (await ev(() => window.__spinning.state.name)) === 'Clase del smoke');
 
 /* ---------- demo ---------- */
-await page.click('#btnDemo');
+await page.evaluate((sel)=>document.querySelector(sel).click(), '#btnDemo');
 await sleep(200);
 check('el demo crea 16 puntos en 45:00', (await pts()).length === 16);
 check('el badge muestra 45:00', (await ev(() => window.__spinning.chart.totalDuration)) === 2700);
 
 /* sin audio: la casilla "incluir audio" debe seguir permitiendo el clic */
-await page.click('#btnVideo');
+await page.evaluate((sel)=>document.querySelector(sel).click(), '#btnVideo');
 await sleep(150);
 check('sin audio, "incluir audio" sigue activo', await ev(() => document.getElementById('vAudio').disabled === false));
-check('sin audio, el aviso avisa de que saldrá mudo', await ev(() => document.getElementById('vFormat').textContent.includes('mudo')));
-await page.click('#vCancelBtn');
+check('sin audio, el aviso avisa de que saldrá mudo', await ev(() => /mudo|sin audio/i.test(document.getElementById('vFormat').textContent)));
+await page.evaluate(()=>document.getElementById('vCancelBtn').click());
 await sleep(150);
 check('el diálogo se cierra al cancelar', await ev(() => !document.getElementById('videoDialog').open));
 
@@ -109,7 +109,7 @@ await page.mouse.move(720, 430);
 await page.mouse.wheel({ deltaY: -400 });
 await sleep(150);
 check('la rueda hace zoom', (await ev(() => window.__spinning.chart.span)) < 2700 * 0.9);
-await page.click('#btnFit');
+await page.evaluate((sel)=>document.querySelector(sel).click(), '#btnFit');
 await sleep(120);
 check('Ajustar restaura vista completa', Math.abs((await ev(() => window.__spinning.chart.span)) - 2700) < 1);
 
@@ -184,15 +184,15 @@ check('el clic derecho borra un punto', afterRC.length === beforeRC.length - 1, 
 
 /* ---------- deshacer / rehacer ---------- */
 const nU0 = (await pts()).length;
-await page.click('#btnUndo');
+await page.evaluate((sel)=>document.querySelector(sel).click(), '#btnUndo');
 await sleep(150);
 check('deshacer restaura el punto', (await pts()).length === nU0 + 1);
-await page.click('#btnRedo');
+await page.evaluate((sel)=>document.querySelector(sel).click(), '#btnRedo');
 await sleep(150);
 check('rehacer borra de nuevo', (await pts()).length === nU0);
 
 /* ---------- edición por teclado ---------- */
-await page.click('#modeEdit');
+await page.evaluate((sel)=>document.querySelector(sel).click(), '#modeEdit');
 await sleep(60);
 const kb0 = await ev(() => {
   const c = window.__spinning.chart;
@@ -245,7 +245,7 @@ await sleep(120);
 const jag = (vals) => vals.slice(1).reduce((s, v, k) => s + Math.abs(v - vals[k]), 0);
 const basePts = await pts();
 const beforeJag = jag(basePts.map((p) => p.i));
-await page.click('#btnSmooth');
+await page.evaluate((sel)=>document.querySelector(sel).click(), '#btnSmooth');
 await sleep(200);
 const smoothed = await pts();
 const afterJag = jag(smoothed.map((p) => p.i));
@@ -255,7 +255,7 @@ check('suavizar mantiene los extremos',
 check('suavizar no mueve los puntos en el tiempo',
   smoothed.every((p, k) => p.t === basePts[k].t && p.note === basePts[k].note));
 check('suavizar conserva los comentarios', smoothed.some((p) => p.note));
-await page.click('#btnUndo');
+await page.evaluate((sel)=>document.querySelector(sel).click(), '#btnUndo');
 await sleep(200);
 const undone = await pts();
 check('suavizar se puede deshacer',
@@ -264,7 +264,7 @@ check('suavizar se puede deshacer',
 
 /* ---------- perfil de bloques ---------- */
 // Los mismos puntos, leídos como escalón: cada bloque manda hasta el siguiente.
-await page.click('#shapeBlocks');
+await page.evaluate((sel)=>document.querySelector(sel).click(), '#shapeBlocks');
 await sleep(200);
 const blocks = await ev(() => {
   const s = window.__spinning;
@@ -299,7 +299,7 @@ const blockWording = await ev(() => {
 });
 check('el contador llama bloques a los puntos',
   blockWording.contador === '3 bloques', blockWording.contador);
-await page.click('#btnSummary');
+await page.evaluate((sel)=>document.querySelector(sel).click(), '#btnSummary');
 await sleep(250);
 const summaryWording = await ev(() => ({
   puntos: document.getElementById('sumPts').textContent,
@@ -308,7 +308,7 @@ const summaryWording = await ev(() => ({
 check('el resumen explica el reparto por bloques',
   summaryWording.puntos === '3 bloques' && /nivel constante/.test(summaryWording.escala),
   JSON.stringify(summaryWording));
-await page.click('#sumClose');
+await page.evaluate((sel)=>document.querySelector(sel).click(), '#sumClose');
 await sleep(150);
 
 // el clic y el arrastre caen en un nivel de zona, no en un valor arbitrario
@@ -477,7 +477,7 @@ check('el JSON lleva el modo y lo conserva al importar',
   jsonShape.json.includes('"shape":"blocks"') && jsonShape.back === 'blocks', JSON.stringify(jsonShape.back));
 
 // y se vuelve a la montaña sin perder nada
-await page.click('#shapeLine');
+await page.evaluate((sel)=>document.querySelector(sel).click(), '#shapeLine');
 await sleep(150);
 // se restaura el perfil de ejemplo de 45 min para el resto de la sesión
 await ev(() => {

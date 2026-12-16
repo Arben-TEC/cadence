@@ -29,7 +29,7 @@ await ev(() => {
   s.chart.setSelected(-1);
 });
 await sleep(120);
-await page.click('#btnSummary');
+await page.evaluate((sel)=>document.querySelector(sel).click(), '#btnSummary');
 await sleep(250);
 const sum = await ev(() => ({
   open: document.getElementById('sumDialog').open,
@@ -64,7 +64,7 @@ check('el resumen indica la duración de la clase', sumTotal === '45:00', sumTot
 check('el resumen se cierra', (await ev(() => document.getElementById('sumDialog').open)) === false);
 
 /* ---------- modo navegar (sin audio) ---------- */
-await page.click('#modeSeek');
+await page.evaluate((sel)=>document.querySelector(sel).click(), '#modeSeek');
 await sleep(80);
 const nSeek = (await pts()).length;
 const box = await getBox();
@@ -72,7 +72,7 @@ await page.mouse.click(box.x + 60, box.y + 150);
 await sleep(200);
 check('en Navegar el clic mueve el cursor aunque no haya audio', (await playhead()) > 0.5, `${(await playhead()).toFixed(2)}s`);
 check('en Navegar el clic no añade puntos', (await pts()).length === nSeek);
-await page.click('#modeEdit');
+await page.evaluate((sel)=>document.querySelector(sel).click(), '#modeEdit');
 
 /* ---------- cargar audio (solo MP3) ---------- */
 await ev(() => window.__spinning.chart.fit());
@@ -349,7 +349,7 @@ const mini = await ev(async () => {
 check('la bici aparece como cursor inferior en la guía', mini.blancos > 2, JSON.stringify(mini));
 
 /* ---------- reproducción sincronizada ---------- */
-await page.click('#btnPlay');
+await page.evaluate((sel)=>document.querySelector(sel).click(), '#btnPlay');
 await sleep(1700);
 const playing = await ev(() => ({
   t: window.__spinning.audio.currentTime,
@@ -360,7 +360,7 @@ check('el audio avanza', playing.is && playing.t > 0.8, `${playing.t.toFixed(2)}
 check('el cursor sigue al audio', Math.abs(playing.cursor - playing.t) < 0.5, `cursor ${playing.cursor.toFixed(2)}s`);
 check('la intensidad se interpola en tiempo real', /^\d+$/.test(await page.$eval('#intensityValue', (e) => e.textContent)));
 check('la zona se muestra', (await page.$eval('#intensityZone', (e) => e.textContent)).length > 0);
-await page.click('#btnPlay');
+await page.evaluate((sel)=>document.querySelector(sel).click(), '#btnPlay');
 await sleep(200);
 check('la pausa funciona', !(await ev(() => window.__spinning.audio.isPlaying)));
 

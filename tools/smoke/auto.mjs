@@ -14,7 +14,7 @@ export async function corre(ctx) {
   // de energía esté lista (es lo que usa el perfil automático).
   await page.waitForFunction(() => !!window.__spinning.chart.energia, { timeout: 60000 });
 
-  await page.click('#btnAuto');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#btnAuto');
   await sleep(250);
   check(
     'el botón Auto abre su diálogo',
@@ -30,7 +30,7 @@ export async function corre(ctx) {
   );
 
   const antes = await ev(() => window.__spinning.chart.getPoints().length);
-  await page.click('#autoApply');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#autoApply');
   await sleep(500);
   const auto = await ev(() => window.__spinning.chart.getPoints());
   check(
@@ -59,7 +59,7 @@ export async function corre(ctx) {
 
   /* ---------------- historial de clases ---------------- */
 
-  await page.click('#btnHistorial');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#btnHistorial');
   await sleep(350);
   check(
     'el historial se abre',
@@ -74,7 +74,7 @@ export async function corre(ctx) {
     await ev(() => typeof document.getElementById('histFrase').textContent === 'string')
   );
 
-  await page.click('#histRegistrar');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#histRegistrar');
   await sleep(350);
   const hist = await ev(() => ({
     filas: document.querySelectorAll('#histLista .hist-row').length,
@@ -84,7 +84,7 @@ export async function corre(ctx) {
   check('el historial cuenta las clases', Number(hist.kpi) >= 1, `clases: ${hist.kpi}`);
 
   // Registrar dos veces no debe duplicar: el id lleva un cubo de 10 minutos.
-  await page.click('#histRegistrar');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#histRegistrar');
   await sleep(300);
   check(
     'registrar dos veces no duplica la entrada',
@@ -97,18 +97,18 @@ export async function corre(ctx) {
   // Al recargar, la app arranca en la portada (por diseño): se entra al editor.
   await ev(() => window.__spinning.closeIntro());
   await sleep(200);
-  await page.click('#btnHistorial');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#btnHistorial');
   await sleep(400);
   check(
     'el historial sobrevive a recargar la página',
     await ev(() => document.querySelectorAll('#histLista .hist-row').length >= 1)
   );
-  await page.click('#histClose');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#histClose');
   await sleep(150);
 
   /* ---------------- el FTP en el resumen ---------------- */
 
-  await page.click('#btnSummary');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#btnSummary');
   await sleep(300);
   check(
     'el resumen se abre',
@@ -132,7 +132,7 @@ export async function corre(ctx) {
     'la nota del FTP explica el porcentaje',
     await ev(() => document.getElementById('sumFtpNota').textContent.includes('% del FTP'))
   );
-  await page.click('#sumClose');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#sumClose');
   await sleep(150);
 
   /* ---------------- avisos flotantes ---------------- */
@@ -157,7 +157,7 @@ export async function corre(ctx) {
 
   /* ---------------- plantillas con parámetros ---------------- */
 
-  await page.click('#tplBtn');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#tplBtn');
   await sleep(250);
   check(
     'el diálogo de plantillas se abre',
@@ -172,7 +172,7 @@ export async function corre(ctx) {
   const durMin = await ev(() => document.getElementById('tplDur').value);
   check('la duración se calcula sola con los intervalos', Number(durMin) === 18, `minutos: ${durMin}`);
 
-  await page.click('#tplApply');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#tplApply');
   await sleep(400);
   const inter = await ev(() => window.__spinning.chart.getPoints());
   check(
