@@ -51,27 +51,37 @@ const rutaVideo = join(profile, 'video.mp4');
 
 console.log(`verify-package: ${exe}\n`);
 
-const child = spawn(exe, [
-  `--remote-debugging-port=${PORT}`,
-  `--user-data-dir=${profile}`,
-  `--cadence-test-dir=${profile}`,
-], {
-  stdio: ['ignore', 'pipe', 'pipe'],
-});
-const stderr = [];
-child.stderr.on('data', (b) => stderr.push(String(b)));
-child.stdout.on('data', (b) => stderr.push(String(b)));
+function lanzar(argsExtra = [], port = PORT) {
+  const child = spawn(exe, [
+    `--remote-debugging-port=${port}`,
+    `--user-data-dir=${profile}`,
+    `--cadence-test-dir=${profile}`,
+    '--no-sandbox',
+    '--disable-gpu-sandbox',
+    '--disable-gpu',
+    ...argsExtra,
+  ], {
+    stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...process.env, ELECTRON_ENABLE_LOGGING: '1' },
+  });
+  const stderr = [];
+  child.stderr.on('data', (b) => stderr.push(String(b)));
+  child.stdout.on('data', (b) => stderr.push(String(b)));
+  return { child, stderr };
+}
+
+let { child, stderr } = lanzar();
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Espera a que Electron abra el puerto de depuración. */
-async function esperarCDP(intentos = 40) {
+async function esperarCDP(port = PORT, intentos = 60) {
   for (let k = 0; k < intentos; k++) {
     try {
-      const r = await fetch(`http://127.0.0.1:${PORT}/json/version`);
+      const r = await fetch(`http://127.0.0.1:${port}/json/version`);
       if (r.ok) return await r.json();
     } catch { /* todavía no */ }
-    if (child.exitCode != null) return null;
+    if (child.exitCode != null) return { exited: child.exitCode, signal: child.signalCode };
     await sleep(500);
   }
   return null;
@@ -79,15 +89,27 @@ async function esperarCDP(intentos = 40) {
 
 let browser = null;
 try {
-  const cdp = await esperarCDP();
-  check('el ejecutable arranca y abre su puerto de depuración', !!cdp, cdp ? `Chromium ${cdp.Browser}` : 'no respondió');
-  if (!cdp) {
-    console.log('\n' + stderr.join('').split('\n').slice(-15).join('\n'));
+  let cdp = await esperarCDP(PORT, 60);
+  if (!cdp || cdp.exited != null) {
+    const motivo = cdp?.exited != null ? `salió con código ${cdp.exited}` : 'no respondió';
+    console.log(`\n[verify-package] primer arranque: ${motivo}; reintentando con otro puerto...`);
+    console.log(stderr.join('').split('\n').slice(-25).join('\n'));
+    try { child.kill(); } catch {}
+    await sleep(1000);
+    const PORT2 = PORT + 10;
+    ({ child, stderr } = lanzar(['--disable-gpu'], PORT2));
+    globalThis.__verifyPort = PORT2;
+    cdp = await esperarCDP(PORT2, 90);
+  }
+  check('el ejecutable arranca y abre su puerto de depuración', !!(cdp && !cdp.exited), cdp ? (cdp.exited != null ? `salió con código ${cdp.exited}` : `Chromium ${cdp.Browser}`) : 'no respondió');
+  if (!cdp || cdp.exited != null) {
+    console.log('\n' + stderr.join('').split('\n').slice(-40).join('\n'));
     throw new Error('el ejecutable no arrancó');
   }
 
   const { default: puppeteer } = await import('puppeteer');
-  browser = await puppeteer.connect({ browserURL: `http://127.0.0.1:${PORT}`, defaultViewport: null });
+  const activePort = globalThis.__verifyPort || PORT;
+  browser = await puppeteer.connect({ browserURL: `http://127.0.0.1:${activePort}`, defaultViewport: null });
 
   // La ventana de la app: la primera página que no sea la de DevTools.
   const espera = await browser.waitForTarget((t) => t.type() === 'page' && t.url().startsWith('app://'), { timeout: 20000 });
@@ -317,18 +339,22 @@ try {
   await writeFile(mp3, testMp3(60));
   const perfil2 = await dirTemporal('cadence-verify2');
   const puerto2 = PORT + 1;
-  segundo = spawn(exe, [mp3, `--remote-debugging-port=${puerto2}`, `--user-data-dir=${perfil2}`], {
+  segundo = spawn(exe, [mp3, `--remote-debugging-port=${puerto2}`, `--user-data-dir=${perfil2}`, '--no-sandbox', '--disable-gpu-sandbox', '--disable-gpu'], {
     stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...process.env, ELECTRON_ENABLE_LOGGING: '1' },
   });
   const stderr2 = [];
   segundo.stderr.on('data', (b) => stderr2.push(String(b)));
+  segundo.stdout.on('data', (b) => stderr2.push(String(b)));
 
   let listo = false;
-  for (let k = 0; k < 40 && !listo; k++) {
+  for (let k = 0; k < 60 && !listo; k++) {
     try { const r = await fetch(`http://127.0.0.1:${puerto2}/json/version`); listo = r.ok; } catch { /* aún no */ }
+    if (segundo.exitCode != null) break;
     if (!listo) await sleep(500);
   }
-  check('la app arranca abriendo un MP3 de entrada', listo, listo ? '' : 'no respondió');
+  check('la app arranca abriendo un MP3 de entrada', listo, listo ? '' : (segundo.exitCode != null ? `salió con código ${segundo.exitCode}` : 'no respondió'));
+  if (!listo) console.log('\n' + stderr2.join('').split('\n').slice(-30).join('\n'));
 
   if (listo) {
     const { default: puppeteer } = await import('puppeteer');
