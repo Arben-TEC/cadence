@@ -60,7 +60,7 @@ export async function corre(ctx) {
   /* ---------------- historial de clases ---------------- */
 
   await page.evaluate((sel)=>document.querySelector(sel).click(), '#btnHistorial');
-  await sleep(350);
+  await page.waitForFunction(() => document.getElementById('histDialog')?.open && document.querySelectorAll('#histKpis .sum-kpi').length >= 6, { timeout: 5000 }).catch(() => {});
   check(
     'el historial se abre',
     await ev(() => document.getElementById('histDialog').open)
