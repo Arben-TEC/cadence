@@ -58,6 +58,7 @@ directories:
 files:
   - index.html
   - electron/main.cjs
+  - electron/transfer.cjs
   - electron/preload.cjs
   - electron/icon.png
   # Los plugins de Capacitor son de móvil y no se usan en Electron. Sin esto el

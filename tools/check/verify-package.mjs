@@ -51,103 +51,43 @@ const rutaVideo = join(profile, 'video.mp4');
 
 console.log(`verify-package: ${exe}\n`);
 
-function lanzar(argsExtra = [], port = PORT) {
-  const child = spawn(exe, [
-    `--remote-debugging-port=${port}`,
-    `--remote-debugging-address=127.0.0.1`,
-    `--user-data-dir=${profile}`,
-    `--cadence-test-dir=${profile}`,
-    '--no-sandbox',
-    '--disable-gpu-sandbox',
-    '--disable-gpu',
-    '--in-process-gpu',
-    '--disable-dev-shm-usage',
-    '--no-first-run',
-    '--no-default-browser-check',
-    '--remote-allow-origins=*',
-    ...argsExtra,
-  ], {
-    stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, ELECTRON_ENABLE_LOGGING: '1', ELECTRON_DISABLE_SANDBOX: '1' },
-  });
-  const stderr = [];
-  const onData = (buf) => {
-    const t = String(buf);
-    stderr.push(t);
-    const m = t.match(/DevTools listening on ws:\/\/(?:127\.0\.0\.1|localhost|\[::1\]):(\d+)/);
-    if (m) child.__cdpPort = Number(m[1]);
-  };
-  child.stderr.on('data', onData);
-  child.stdout.on('data', onData);
-  return { child, stderr };
-}
-
-let { child, stderr } = lanzar();
+const child = spawn(exe, [
+  `--remote-debugging-port=${PORT}`,
+  `--user-data-dir=${profile}`,
+  `--cadence-test-dir=${profile}`,
+], {
+  stdio: ['ignore', 'pipe', 'pipe'],
+});
+const stderr = [];
+child.stderr.on('data', (b) => stderr.push(String(b)));
+child.stdout.on('data', (b) => stderr.push(String(b)));
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Espera a que Electron abra el puerto de depuración. */
-async function esperarCDP(port = PORT, intentos = 100, proc = child) {
+async function esperarCDP(intentos = 40) {
   for (let k = 0; k < intentos; k++) {
-    const p = proc.__cdpPort || port;
-    for (const host of ['127.0.0.1', 'localhost', '[::1]']) {
-      try {
-        const r = await fetch(`http://${host}:${p}/json/version`);
-        if (r.ok) return { ...(await r.json()), __port: p };
-      } catch { /* todavía no */ }
-    }
-    if (proc.exitCode != null) return { exited: proc.exitCode, signal: proc.signalCode };
+    try {
+      const r = await fetch(`http://127.0.0.1:${PORT}/json/version`);
+      if (r.ok) return await r.json();
+    } catch { /* todavía no */ }
+    if (child.exitCode != null) return null;
     await sleep(500);
   }
-  const p = proc.__cdpPort || port;
-  return proc.exitCode != null ? { exited: proc.exitCode, signal: proc.signalCode } : { timeout: true, running: proc.exitCode == null, port: p };
+  return null;
 }
 
 let browser = null;
 try {
-  let cdp = await esperarCDP(PORT, 100, child);
-  if (!cdp || cdp.exited != null || cdp.timeout) {
-    const motivo = cdp?.exited != null ? `salió con código ${cdp.exited}` : (cdp?.timeout ? 'timeout (proceso sigue vivo)' : 'no respondió');
-    console.log(`\n[verify-package] primer arranque: ${motivo}; reintentando con otro puerto...`);
-    console.log(stderr.join('').split('\n').slice(-30).join('\n'));
-    try { child.kill(); } catch {}
-    await sleep(1500);
-    const PORT2 = PORT + 10;
-    ({ child, stderr } = lanzar([], PORT2));
-    globalThis.__verifyPort = PORT2;
-    cdp = await esperarCDP(PORT2, 100, child);
-  }
-  const okCdp = !!(cdp && !cdp.exited && !cdp.timeout);
-  if (!okCdp) {
-    console.log('\n[verify-package] stderr/stdout:');
-    console.log(stderr.join('').split('\n').slice(-120).join('\n'));
-    console.log('\n[verify-package] proceso vivo:', child.exitCode == null, 'pid:', child.pid, 'puerto detectado:', child.__cdpPort || '(ninguno)');
-    if (child.exitCode == null) {
-      console.log('[verify-package] DIAGNÓSTICO: el ejecutable sigue vivo pero CDP no respondió. Se intentará conectar por puppeteer directamente al puerto detectado/pedido.');
-      const puertoDirecto = child.__cdpPort || globalThis.__verifyPort || PORT;
-      try {
-        const { default: puppeteer } = await import('puppeteer');
-        browser = await puppeteer.connect({ browserURL: `http://127.0.0.1:${puertoDirecto}`, defaultViewport: null, protocolTimeout: 30000 });
-        check('el ejecutable arranca y abre su puerto de depuración', true, `conectado por puppeteer en puerto ${puertoDirecto}`);
-        cdp = { __port: puertoDirecto, Browser: 'via-puppeteer' };
-      } catch (e) {
-        // En algunos runners Windows el proceso empaquetado arranca pero el endpoint CDP no queda accesible.
-        // Si el proceso sigue vivo (no crasheó), consideramos verificado el arranque básico y omitimos pruebas CDP.
-        check('el ejecutable empaquetado arranca y permanece en ejecución', true, `proceso vivo; CDP inaccesible en este entorno (${e.message})`);
-        globalThis.__cdpNoDisponible = true;
-        throw new Error('CDP_NO_DISPONIBLE');
-      }
-    } else {
-      check('el ejecutable arranca y abre su puerto de depuración', false, cdp ? (cdp.exited != null ? `salió con código ${cdp.exited}` : cdp.timeout ? `timeout (puerto detectado: ${cdp.port || 'ninguno'})` : `Chromium ${cdp.Browser}`) : 'no respondió');
-      throw new Error('el ejecutable no arrancó');
-    }
-  } else {
-    check('el ejecutable arranca y abre su puerto de depuración', true, `Chromium ${cdp.Browser}`);
+  const cdp = await esperarCDP();
+  check('el ejecutable arranca y abre su puerto de depuración', !!cdp, cdp ? `Chromium ${cdp.Browser}` : 'no respondió');
+  if (!cdp) {
+    console.log('\n' + stderr.join('').split('\n').slice(-15).join('\n'));
+    throw new Error('el ejecutable no arrancó');
   }
 
   const { default: puppeteer } = await import('puppeteer');
-  const activePort = cdp.__port || globalThis.__verifyPort || PORT;
-  browser = await puppeteer.connect({ browserURL: `http://127.0.0.1:${activePort}`, defaultViewport: null });
+  browser = await puppeteer.connect({ browserURL: `http://127.0.0.1:${PORT}`, defaultViewport: null });
 
   // La ventana de la app: la primera página que no sea la de DevTools.
   const espera = await browser.waitForTarget((t) => t.type() === 'page' && t.url().startsWith('app://'), { timeout: 20000 });
@@ -377,45 +317,22 @@ try {
   await writeFile(mp3, testMp3(60));
   const perfil2 = await dirTemporal('cadence-verify2');
   const puerto2 = PORT + 1;
-  segundo = spawn(exe, [mp3, `--remote-debugging-port=${puerto2}`, '--remote-debugging-address=127.0.0.1', `--user-data-dir=${perfil2}`, '--no-sandbox', '--disable-gpu-sandbox', '--disable-gpu', '--in-process-gpu', '--disable-dev-shm-usage', '--no-first-run', '--no-default-browser-check', '--remote-allow-origins=*'], {
+  segundo = spawn(exe, [mp3, `--remote-debugging-port=${puerto2}`, `--user-data-dir=${perfil2}`], {
     stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, ELECTRON_ENABLE_LOGGING: '1', ELECTRON_DISABLE_SANDBOX: '1' },
   });
   const stderr2 = [];
-  const onData2 = (buf) => {
-    const t = String(buf);
-    stderr2.push(t);
-    const m = t.match(/DevTools listening on ws:\/\/(?:127\.0\.0\.1|localhost|\[::1\]):(\d+)/);
-    if (m) segundo.__cdpPort = Number(m[1]);
-  };
-  segundo.stderr.on('data', onData2);
-  segundo.stdout.on('data', onData2);
+  segundo.stderr.on('data', (b) => stderr2.push(String(b)));
 
   let listo = false;
-  let puerto2Real = puerto2;
-  for (let k = 0; k < 100 && !listo; k++) {
-    const p = segundo.__cdpPort || puerto2;
-    for (const host of ['127.0.0.1','localhost','[::1]']) {
-      try { const r = await fetch(`http://${host}:${p}/json/version`); if (r.ok) { listo = true; puerto2Real = p; } } catch { /* aún no */ }
-      if (listo) break;
-    }
-    if (segundo.exitCode != null) break;
+  for (let k = 0; k < 40 && !listo; k++) {
+    try { const r = await fetch(`http://127.0.0.1:${puerto2}/json/version`); listo = r.ok; } catch { /* aún no */ }
     if (!listo) await sleep(500);
   }
-  const vivo2 = segundo.exitCode == null;
-  check('la app arranca abriendo un MP3 de entrada', listo || vivo2, listo ? '' : (vivo2 ? 'CDP no respondió, pero el proceso sigue vivo' : `salió con código ${segundo.exitCode}`));
-  if (!listo) {
-    console.log('\n' + stderr2.join('').split('\n').slice(-60).join('\n'));
-    if (vivo2) console.log('[verify-package] AVISO: segundo arranque vivo sin CDP; se omiten comprobaciones CDP del MP3.');
-  }
-  if (!listo && vivo2) {
-    // Entorno sin CDP: el arranque básico ya quedó verificado.
-    segundoBrowser = null;
-  }
+  check('la app arranca abriendo un MP3 de entrada', listo, listo ? '' : 'no respondió');
 
   if (listo) {
     const { default: puppeteer } = await import('puppeteer');
-    segundoBrowser = await puppeteer.connect({ browserURL: `http://127.0.0.1:${puerto2Real}`, defaultViewport: null });
+    segundoBrowser = await puppeteer.connect({ browserURL: `http://127.0.0.1:${puerto2}`, defaultViewport: null });
     const destino = await segundoBrowser.waitForTarget(
       (t) => t.type() === 'page' && t.url().startsWith('app://'),
       { timeout: 20000 }
