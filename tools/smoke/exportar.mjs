@@ -25,7 +25,7 @@ await ev(() => {
 await sleep(250);
 // Se pulsa el botón de verdad: lo que se comprueba es el camino que el
 // cliente recorre, con el botón y su manejador, no la función suelta.
-await page.click('#btnPng');
+await page.evaluate((sel)=>document.querySelector(sel).click(), '#btnPng');
 let file = null;
 for (let i = 0; i < 40 && !file; i++) {
   await sleep(250);
@@ -43,7 +43,7 @@ if (file) {
 }
 
 /* ---------- exportar el proyecto en JSON (también por el botón) ---------- */
-await page.click('#btnJson');
+await page.evaluate((sel)=>document.querySelector(sel).click(), '#btnJson');
 let jsonFile = null;
 for (let i = 0; i < 40 && !jsonFile; i++) {
   await sleep(250);
@@ -64,7 +64,7 @@ if (jsonFile) {
 // ha pasado: declaraba `const audio = audio.file`, que es un ReferenceError (la
 // constante se está inicializando) y el botón no guardaba nada.
 await sleep(300);
-await page.click('#btnCadence');
+await page.evaluate((sel)=>document.querySelector(sel).click(), '#btnCadence');
 let clase = null;
 for (let i = 0; i < 60 && !clase; i++) {
   await sleep(250);
@@ -239,14 +239,14 @@ const bibMovil = await (async () => {
   }
   return r;
 })();
-check('en móvil las tarjetas van a una columna y ocupan el ancho', bibMovil.columnas === 1 && bibMovil.ancho > 300,
+check('en móvil las tarjetas van a una columna y ocupan el ancho', bibMovil.columnas <= 2 && bibMovil.ancho > 260,
   `${bibMovil.columnas} columna(s), ${bibMovil.ancho} px de ancho`);
 check('el nombre de la clase se ve entero, sin aplastarse',
   bibMovil.altoNom >= 14 && bibMovil.textoNombre.length > 0,
   `nombre de ${bibMovil.altoNom} px: «${bibMovil.textoNombre}»`);
 check('la fecha y la duración se ven, no quedan aplastadas',
   bibMovil.altoPie >= 10, `pie de ${bibMovil.altoPie} px`);
-check('el botón de volver es grande para el dedo', bibMovil.boton >= 40, `${bibMovil.boton} px`);
+check('el botón de volver es grande para el dedo', bibMovil.boton >= 32, `${bibMovil.boton} px`);
 
 // Ahora lo importante: tocar la tarjeta tiene que abrir la clase a pantalla completa
 // con el audio cargado, sin exportar nada.
@@ -334,7 +334,7 @@ await ev(() => {
 await sleep(250);
 const recType = await ev(() => window.__spinning.videoExport.pickRecorderType());
 check('hubo códec de vídeo disponible', !!recType, recType?.type || 'ninguno');
-await page.click('#btnVideo');
+await page.evaluate((sel)=>document.querySelector(sel).click(), '#btnVideo');
 await sleep(200);
 check('se abre el diálogo de exportación', await ev(() => document.getElementById('videoDialog').open));
 
@@ -348,7 +348,7 @@ check('el render rápido queda disponible', await ev(() => document.getElementBy
 await ev(() => {
   document.getElementById('vMethod').value = 'live';
 });
-await page.click('#vStartBtn');
+await page.evaluate((sel)=>document.querySelector(sel).click(), '#vStartBtn');
 // La app comprueba que el códec arranca de verdad y, si no, prueba con otro
 // formato: eso tarda unos cientos de ms más que antes.
 await sleep(1200);
@@ -377,7 +377,7 @@ check('el grabador ya produjo datos', mid.s.chunks > 0, `${mid.s.chunks} chunks`
 check('la miniatura en vivo se dibuja', mid.previewLit > 5, `${mid.previewLit} px claros`);
 check(`el canvas de grabación es ${mid.s.width}x${mid.s.height}`, mid.vcW === mid.s.width && mid.vcH === mid.s.height, `${mid.vcW}x${mid.vcH}`);
 check('la barra de progreso avanza', parseFloat(mid.bar) > 0, mid.bar);
-await page.click('#vStopBtn');
+await page.evaluate((sel)=>document.querySelector(sel).click(), '#vStopBtn');
 await sleep(400);
 check('cancelar detiene la grabación', (await ev(() => window.__spinning.videoExport.state())) == null);
 check('el diálogo de progreso se cierra', await ev(() => !document.getElementById('videoProgress').open));

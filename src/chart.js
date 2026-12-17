@@ -111,7 +111,7 @@ export class IntensityChart {
     np[idx] = { ...p, note: clean };
     this.points = np;
     this._silhouette = null;
-    uiSound.drag(i);
+    uiSound.drag(idx);
     this.h?.onChange?.(this.points, false);
     this.requestDraw();
   }

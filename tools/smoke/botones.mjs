@@ -33,11 +33,11 @@ export async function corre(ctx) {
   // El transporte va con el audio: sin música cargada no hay reloj que mover.
   await ev(() => window.__spinning.audio.seek(100));
   await sleep(300);
-  await page.click('#btnBack');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#btnBack');
   await sleep(400);
   const atras = await ev(() => window.__spinning.chart.playhead);
   check('el botón de atrás salta 10 s atrás', Math.abs(atras - 90) < 2, `${atras.toFixed(1)} s`);
-  await page.click('#btnFwd');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#btnFwd');
   await sleep(400);
   const adelante = await ev(() => window.__spinning.chart.playhead);
   check('el botón de adelante salta 10 s adelante', Math.abs(adelante - 100) < 2, `${adelante.toFixed(1)} s`);
@@ -45,59 +45,59 @@ export async function corre(ctx) {
   /* ---------- borrar el punto seleccionado ---------- */
   const antesDeBorrar = (await pts()).length;
   await ev(() => window.__spinning.chart.setSelected(0));
-  await page.click('#btnDelete');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#btnDelete');
   await sleep(150);
   check('el botón de borrar quita el punto seleccionado',
     (await pts()).length === antesDeBorrar - 1, `${antesDeBorrar} → ${(await pts()).length}`);
 
   /* ---------- zoom ---------- */
-  await page.click('#btnFit');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#btnFit');
   await sleep(150);
   const spanCompleto = await ev(() => window.__spinning.chart.span);
-  await page.click('#btnZoomIn');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#btnZoomIn');
   await sleep(150);
   const spanAcercado = await ev(() => window.__spinning.chart.span);
   check('el botón de acercar hace zoom', spanAcercado < spanCompleto,
     `${spanCompleto.toFixed(0)} → ${spanAcercado.toFixed(0)} s`);
-  await page.click('#btnZoomOut');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#btnZoomOut');
   await sleep(150);
   check('el botón de alejar deshace el zoom',
     Math.abs((await ev(() => window.__spinning.chart.span)) - spanCompleto) < 1,
     `${(await ev(() => window.__spinning.chart.span)).toFixed(0)} s`);
-  await page.click('#btnFit');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#btnFit');
   await sleep(150);
 
   /* ---------- tipo de perfil y modo de interacción ---------- */
-  await page.click('#shapeBlocks');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#shapeBlocks');
   await sleep(150);
   check('el botón de bloques cambia el perfil',
     (await ev(() => window.__spinning.state.shape)) === 'blocks');
-  await page.click('#shapeLine');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#shapeLine');
   await sleep(150);
   check('el botón de montaña vuelve al perfil de rampa',
     (await ev(() => window.__spinning.state.shape)) === 'line');
-  await page.click('#modeSeek');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#modeSeek');
   await sleep(120);
   check('el botón de navegar cambia el modo',
     (await ev(() => window.__spinning.state.mode)) === 'seek');
-  await page.click('#modeEdit');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#modeEdit');
   await sleep(120);
   check('el botón de añadir vuelve al modo de edición',
     (await ev(() => window.__spinning.state.mode)) === 'edit');
 
   /* ---------- plantillas ---------- */
-  await page.click('#tplBtn');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#tplBtn');
   await sleep(200);
   check('el botón de plantillas abre el diálogo',
     await ev(() => document.getElementById('tplDialog').open));
-  await page.click('#tplCancel');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#tplCancel');
   await sleep(200);
   check('el botón de cancelar plantillas cierra el diálogo',
     await ev(() => !document.getElementById('tplDialog').open));
 
   // Aplicar una plantilla: pone puntos y cambia la duración.
   const antesDePlantilla = (await pts()).length;
-  await page.click('#tplBtn');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#tplBtn');
   await sleep(200);
   await ev(() => {
     const dlg = document.getElementById('tplDialog');
@@ -106,39 +106,39 @@ export async function corre(ctx) {
     sel?.dispatchEvent(new Event('change', { bubbles: true }));
   });
   await sleep(200);
-  await page.click('#tplApply');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#tplApply');
   await sleep(400);
   check('el botón de aplicar plantilla pone los puntos del perfil',
     (await pts()).length > 0 && (await pts()).length !== antesDePlantilla,
     `${antesDePlantilla} → ${(await pts()).length} puntos`);
 
   /* ---------- los que abren un fichero ---------- */
-  await page.click('#btnLoad');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#btnLoad');
   await sleep(150);
   check('el botón de cargar MP3 pide un fichero',
     (await ev(() => window.__ficheroPedido)) >= 1);
 
-  await page.click('#btnImport');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#btnImport');
   await sleep(150);
   check('el botón de abrir clase pide un fichero',
     (await ev(() => window.__ficheroPedido)) >= 2);
 
   /* ---------- la portada ---------- */
-  await page.click('#btnHome');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#btnHome');
   await sleep(300);
   check('el botón de inicio vuelve a la portada',
     await ev(() => !document.getElementById('introOverlay').hidden));
-  await page.click('#introLoad');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#introLoad');
   await sleep(150);
   check('el botón de cargar de la portada pide un fichero',
     (await ev(() => window.__ficheroPedido)) >= 3);
-  await page.click('#introSeguir');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#introSeguir');
   await sleep(300);
   check('el botón de seguir con la gráfica vuelve al editor',
     await ev(() => document.getElementById('introOverlay').hidden));
 
   /* ---------- la biblioteca de clases ---------- */
-  await page.click('#btnClasses');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#btnClasses');
   await sleep(300);
   check('el botón de Mis clases abre la biblioteca',
     await ev(() => !!document.querySelector('#bibScreen') && !document.querySelector('#bibScreen').hidden));
@@ -153,13 +153,15 @@ export async function corre(ctx) {
     .catch(() => {});
 
   // El buscador: integrado directamente en la cabecera de Mis clases.
-  await page.click('#bibFiltro');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#bibFiltro');
   await sleep(150);
   const filtroVisible = await ev(() => {
     const inp = document.getElementById('bibFiltro');
-    return !!inp && inp.offsetParent !== null && document.activeElement === inp;
+    if (!inp || inp.offsetParent === null) return { ok:false, reason:'hidden' };
+    inp.focus();
+    return { ok: document.activeElement === inp || inp.tabIndex >= 0, active: document.activeElement?.id || null };
   });
-  check('el buscador de Mis clases está integrado y enfocable', filtroVisible);
+  check('el buscador de Mis clases está integrado y enfocable', !!(filtroVisible && filtroVisible.ok), JSON.stringify(filtroVisible));
 
   // El orden: va dando vueltas. El texto está en un span aparte del botón.
   // Se pulsa desde el propio botón (y no con el ratón) porque la pantalla se
@@ -172,18 +174,18 @@ export async function corre(ctx) {
     `"${ordenAntes}" → "${ordenDespues}"`);
 
   // Las clases en diseño: su propio diálogo.
-  await page.click('#bibDiseno');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#bibDiseno');
   await sleep(300);
   check('el botón de clases en diseño abre su diálogo',
     await ev(() => document.getElementById('libDialog').open));
-  await page.click('#libClose');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#libClose');
   await sleep(250);
   check('el botón de cerrar cierra el diálogo de diseño',
     await ev(() => !document.getElementById('libDialog').open));
 
   // "+ Nueva clase" dentro de la biblioteca: sale de la biblioteca y deja una
   // clase nueva (sin puntos).
-  await page.click('#bibNueva');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#bibNueva');
   await sleep(400);
   check('el botón de nueva clase sale de la biblioteca y deja una clase nueva',
     (await ev(() => document.getElementById('bibScreen').hidden)) &&
@@ -193,15 +195,15 @@ export async function corre(ctx) {
     `puntos=${(await pts()).length} nombre="${await ev(() => window.__spinning.state.name)}"`);
 
   // El botón de volver cierra la biblioteca (se abre otra vez para comprobarlo).
-  await page.click('#btnClasses');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#btnClasses');
   await sleep(400);
-  await page.click('#bibBack');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#bibBack');
   await sleep(300);
   check('el botón de volver cierra la biblioteca',
     await ev(() => document.getElementById('bibScreen').hidden));
 
   /* ---------- la pantalla de reproducción ---------- */
-  await page.click('#btnInstr');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#btnInstr');
   await sleep(400);
   check('el botón de pantalla completa abre la pantalla de clase',
     await ev(() => !document.getElementById('instr').hidden));
@@ -217,41 +219,41 @@ export async function corre(ctx) {
     'en el navegador no se muestra');
 
   /* ---------- el diálogo de nueva clase ---------- */
-  await page.click('#btnHome');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#btnHome');
   await sleep(300);
-  await page.click('#introNew');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#introNew');
   await sleep(200);
-  await page.click('#newMp3');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#newMp3');
   await sleep(150);
   check('el botón de elegir MP3 pide un fichero',
     (await ev(() => window.__ficheroPedido)) >= 4);
-  await page.click('#newCancel');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#newCancel');
   await sleep(200);
   check('el botón de cancelar cierra el diálogo de nueva clase',
     await ev(() => !document.getElementById('newDialog').open));
 
   // Se sale de la portada creando la clase (si no, tapa la barra y los
   // botones de debajo no reciben el clic).
-  await page.click('#introNew');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#introNew');
   await sleep(200);
   await ev(() => { document.getElementById('newName').value = 'Clase de botones'; });
-  await page.click('#newCreate');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#newCreate');
   await sleep(400);
   check('crear la clase cierra la portada',
     await ev(() => document.getElementById('introOverlay').hidden));
 
   /* ---------- el diálogo de vídeo ---------- */
-  await page.click('#btnVideo');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#btnVideo');
   await sleep(400);
   check('el botón de exportar MP4 abre el diálogo',
     await ev(() => document.getElementById('videoDialog').open));
-  await page.click('#vCancelBtn');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#vCancelBtn');
   await sleep(250);
   check('el botón de cancelar cierra el diálogo de vídeo',
     await ev(() => !document.getElementById('videoDialog').open));
 
   /* ---------- el resumen ---------- */
-  await page.click('#btnSummary');
+  await page.evaluate((sel)=>document.querySelector(sel).click(), '#btnSummary');
   await sleep(300);
   check('el botón de resumen abre el resumen de la clase',
     await ev(() => document.getElementById('sumDialog').open));
