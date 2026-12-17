@@ -62,7 +62,7 @@ function lanzar(argsExtra = [], port = PORT) {
     ...argsExtra,
   ], {
     stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, ELECTRON_ENABLE_LOGGING: '1' },
+    env: { ...process.env, ELECTRON_ENABLE_LOGGING: '1', ELECTRON_DISABLE_SANDBOX: '1' },
   });
   const stderr = [];
   child.stderr.on('data', (b) => stderr.push(String(b)));
@@ -89,21 +89,23 @@ async function esperarCDP(port = PORT, intentos = 60) {
 
 let browser = null;
 try {
-  let cdp = await esperarCDP(PORT, 60);
-  if (!cdp || cdp.exited != null) {
-    const motivo = cdp?.exited != null ? `salió con código ${cdp.exited}` : 'no respondió';
+  let cdp = await esperarCDP(PORT, 80, child);
+  if (!cdp || cdp.exited != null || cdp.timeout) {
+    const motivo = cdp?.exited != null ? `salió con código ${cdp.exited}` : (cdp?.timeout ? 'timeout (proceso sigue vivo)' : 'no respondió');
     console.log(`\n[verify-package] primer arranque: ${motivo}; reintentando con otro puerto...`);
-    console.log(stderr.join('').split('\n').slice(-25).join('\n'));
+    console.log(stderr.join('').split('\n').slice(-30).join('\n'));
     try { child.kill(); } catch {}
-    await sleep(1000);
+    await sleep(1500);
     const PORT2 = PORT + 10;
-    ({ child, stderr } = lanzar(['--disable-gpu'], PORT2));
+    ({ child, stderr } = lanzar([], PORT2));
     globalThis.__verifyPort = PORT2;
-    cdp = await esperarCDP(PORT2, 90);
+    cdp = await esperarCDP(PORT2, 100, child);
   }
-  check('el ejecutable arranca y abre su puerto de depuración', !!(cdp && !cdp.exited), cdp ? (cdp.exited != null ? `salió con código ${cdp.exited}` : `Chromium ${cdp.Browser}`) : 'no respondió');
-  if (!cdp || cdp.exited != null) {
-    console.log('\n' + stderr.join('').split('\n').slice(-40).join('\n'));
+  const okCdp = !!(cdp && !cdp.exited && !cdp.timeout);
+  check('el ejecutable arranca y abre su puerto de depuración', okCdp, cdp ? (cdp.exited != null ? `salió con código ${cdp.exited}` : cdp.timeout ? 'timeout' : `Chromium ${cdp.Browser}`) : 'no respondió');
+  if (!okCdp) {
+    console.log('\n[verify-package] stderr/stdout:');
+    console.log(stderr.join('').split('\n').slice(-60).join('\n'));
     throw new Error('el ejecutable no arrancó');
   }
 
@@ -339,7 +341,7 @@ try {
   await writeFile(mp3, testMp3(60));
   const perfil2 = await dirTemporal('cadence-verify2');
   const puerto2 = PORT + 1;
-  segundo = spawn(exe, [mp3, `--remote-debugging-port=${puerto2}`, `--user-data-dir=${perfil2}`, '--no-sandbox', '--disable-gpu-sandbox', '--disable-gpu'], {
+  segundo = spawn(exe, [mp3, `--remote-debugging-port=${puerto2}`, '--remote-debugging-address=127.0.0.1', `--user-data-dir=${perfil2}`, '--no-sandbox', '--disable-gpu-sandbox', '--disable-gpu', '--disable-software-rasterizer'], {
     stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, ELECTRON_ENABLE_LOGGING: '1' },
   });
